@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8f5">
+  <meta name="description" content="書いて、試して、身につける。インタラクティブなMarkdown学習サイト。">
+  <link rel="icon" href="data:,">
+  <title>まーくだうん道場 — 書いて身につく Markdown</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f7f8f5;
+      --surface: #fff;
+      --ink: #202820;
+      --muted: #788078;
+      --line: #e7eae4;
+      --green: #2f704e;
+      --green-dark: #23583c;
+      --green-soft: #eaf3ec;
+      --lime: #d7ed9b;
+      --orange: #e69b5a;
+      --shadow: 0 16px 40px rgb(34 49 37 / 7%);
+      font-family: "Inter", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    button, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    .topbar {
+      height: 68px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5.2%; background: rgb(255 255 255 / 90%); border-bottom: 1px solid var(--line);
+      position: sticky; top: 0; z-index: 5; backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; gap: 11px; align-items: center; font-weight: 800; letter-spacing: -.04em; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+      color: white; background: var(--green); font: 800 17px/1 ui-monospace, monospace;
+      transform: rotate(-4deg);
+    }
+    .brand small { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+    .top-right { display: flex; align-items: center; gap: 18px; font-size: 12px; }
+    .streak { color: var(--muted); }
+    .streak b { color: var(--green); }
+    .progress-pill { padding: 8px 12px; border-radius: 99px; background: var(--green-soft); color: var(--green-dark); font-weight: 750; }
+    .layout { max-width: 1440px; margin: auto; padding: 36px 5.2% 72px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 46px; }
+    aside { position: sticky; top: 100px; height: calc(100vh - 120px); overflow: auto; padding: 9px 0; }
+    .side-label { margin: 0 0 13px 10px; color: #a0a79f; font-size: 10px; font-weight: 800; letter-spacing: .15em; }
+    .course-title { margin: 26px 0 10px 10px; color: #919990; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+    .lesson-nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      width: 100%; padding: 10px; display: flex; align-items: center; gap: 10px; text-align: left;
+      color: #667068; background: transparent; border: 0; border-radius: 9px; font-size: 12px;
+    }
+    .nav-item:hover { background: #eef1eb; }
+    .nav-item.active { background: var(--green-soft); color: var(--green-dark); font-weight: 750; }
+    .nav-number { width: 22px; height: 22px; border: 1px solid #dfe4dc; border-radius: 50%; display: grid; place-items: center; font-size: 10px; flex: none; }
+    .nav-item.done .nav-number { background: var(--green); color: white; border-color: var(--green); }
+    main { min-width: 0; }
+    .hero {
+      position: relative; overflow: hidden; min-height: 232px; padding: 34px 40px; border-radius: 18px;
+      color: white; background: #254c37; box-shadow: var(--shadow);
+    }
+    .hero:after { content: "#"; position: absolute; right: 7%; top: -90px; color: rgb(215 237 155 / 13%); font: 800 320px/1 ui-monospace, monospace; transform: rotate(12deg); }
+    .eyebrow { color: #cbe7a5; font-size: 10px; font-weight: 800; letter-spacing: .17em; }
+    .hero h1 { margin: 15px 0 9px; font-size: clamp(26px, 3vw, 37px); line-height: 1.35; letter-spacing: -.045em; }
+    .hero p { margin: 0; max-width: 490px; color: #d6e0d7; font-size: 13px; line-height: 1.8; }
+    .hero-meta { margin-top: 21px; display: flex; gap: 16px; color: #d9e8d9; font-size: 11px; }
+    .course-heading { margin: 32px 0 18px; display: flex; align-items: end; justify-content: space-between; gap: 18px; }
+    .course-heading h2 { margin: 0; font-size: 20px; letter-spacing: -.04em; }
+    .course-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .lesson-count { color: var(--muted); font-size: 11px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; box-shadow: 0 5px 20px rgb(34 49 37 / 3%); }
+    .panel { min-width: 0; }
+    .panel + .panel { border-left: 1px solid var(--line); }
+    .panel-head { height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 0 17px; border-bottom: 1px solid var(--line); }
+    .panel-title { color: #606b61; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+    .panel-tools { display: flex; align-items: center; gap: 8px; }
+    .live { color: #668072; font-size: 10px; }
+    .live:before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #6ea87a; }
+    .icon-button { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: white; color: #657068; font-size: 10px; }
+    .editor-wrap { position: relative; min-height: 310px; }
+    #editor {
+      display: block; width: 100%; min-height: 310px; resize: vertical; padding: 20px;
+      color: #323b34; background: #fff; border: 0; outline: 0; font: 12px/1.9 ui-monospace, "SFMono-Regular", Consolas, monospace;
+      tab-size: 2;
+    }
+    #editor:focus { box-shadow: inset 0 0 0 2px rgb(47 112 78 / 17%); }
+    .preview { min-height: 310px; padding: 18px 20px; overflow-wrap: anywhere; font-size: 13px; line-height: 1.85; }
+    .preview h1,.preview h2,.preview h3 { margin: 0 0 12px; line-height: 1.45; letter-spacing: -.03em; }
+    .preview h1 { font-size: 23px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .preview h2 { font-size: 19px; }
+    .preview h3 { font-size: 16px; }
+    .preview p { margin: 0 0 13px; }
+    .preview ul,.preview ol { padding-left: 22px; margin: 0 0 13px; }
+    .preview blockquote { margin: 0 0 13px; padding: 2px 0 2px 13px; border-left: 3px solid #9ab99e; color: #67736a; }
+    .preview pre { overflow: auto; padding: 13px; border-radius: 8px; background: #f2f4f0; font: 11px/1.7 ui-monospace, monospace; }
+    .preview code { padding: 2px 5px; border-radius: 4px; background: #f0f3ed; color: #345b41; font: 11px ui-monospace, monospace; }
+    .preview pre code { padding: 0; background: transparent; color: inherit; }
+    .preview table { width: 100%; margin-bottom: 13px; border-collapse: collapse; font-size: 12px; }
+    .preview th,.preview td { padding: 7px 9px; border: 1px solid var(--line); text-align: left; }
+    .preview th { background: #f5f7f3; }
+    .preview hr { margin: 19px 0; border: 0; border-top: 1px solid var(--line); }
+    .preview a { color: var(--green); text-decoration-thickness: 1px; }
+    .preview input { accent-color: var(--green); vertical-align: middle; }
+    .empty-preview { color: #a0a79f; font-size: 12px; }
+    .lesson-card { margin-top: 22px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+    .lesson-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .lesson-tag { color: var(--green); font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+    .lesson-time { color: var(--muted); font-size: 10px; }
+    .lesson-card h2 { margin: 10px 0 6px; font-size: 19px; letter-spacing: -.035em; }
+    .lesson-desc { margin: 0; color: #687169; font-size: 12px; line-height: 1.8; }
+    .mission { margin-top: 18px; padding: 15px 16px; border-radius: 9px; background: #f6f8f3; }
+    .mission strong { display: block; margin-bottom: 5px; font-size: 11px; }
+    .mission p { margin: 0; color: #687169; font-size: 11px; line-height: 1.8; }
+    .mission code { padding: 2px 5px; border-radius: 4px; background: white; color: #335c41; font: 10px ui-monospace, monospace; }
+    .actions { margin-top: 17px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .hint { color: var(--muted); font-size: 10px; }
+    .primary {
+      padding: 10px 16px; border: 0; border-radius: 7px; color: white; background: var(--green);
+      font-size: 11px; font-weight: 750; transition: background .15s, transform .15s;
+    }
+    .primary:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .primary:disabled { background: #89a791; cursor: default; transform: none; }
+    .feedback { min-height: 18px; margin-top: 10px; color: #a34a3d; font-size: 11px; }
+    .feedback.success { color: var(--green); }
+    .lesson-footer { display: flex; justify-content: space-between; margin-top: 18px; }
+    .text-button { padding: 7px 0; border: 0; color: #657068; background: transparent; font-size: 11px; }
+    .text-button:hover { color: var(--green); }
+    .text-button:disabled { color: #bdc3bd; cursor: default; }
+    .tip { margin-top: 28px; padding: 14px 16px; border: 1px dashed #d9e1d7; border-radius: 9px; color: #778078; font-size: 11px; line-height: 1.75; }
+    .tip strong { color: #55665a; }
+    footer { margin-top: 40px; text-align: center; color: #a3aaa3; font-size: 10px; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; gap: 22px; padding-top: 23px; }
+      aside { position: static; height: auto; overflow: visible; }
+      .side-label,.course-title { display: none; }
+      .lesson-nav { flex-direction: row; overflow-x: auto; padding-bottom: 5px; }
+      .nav-item { width: auto; min-width: max-content; padding: 7px 9px; }
+      .nav-number { width: 20px; height: 20px; }
+      .hero { min-height: 215px; }
+    }
+    @media (max-width: 620px) {
+      .topbar { height: 58px; padding: 0 18px; }
+      .streak { display: none; }
+      .layout { padding: 19px 14px 45px; }
+      .hero { min-height: 210px; padding: 26px 23px; }
+      .hero:after { right: -12px; top: -45px; font-size: 230px; }
+      .hero p { max-width: 90%; }
+      .hero-meta { gap: 10px; font-size: 10px; }
+      .course-heading { margin-top: 25px; }
+      .workspace { grid-template-columns: 1fr; }
+      .panel + .panel { border-left: 0; border-top: 1px solid var(--line); }
+      .editor-wrap,#editor { min-height: 220px; }
+      .preview { min-height: 190px; }
+      .lesson-card { padding: 18px; }
+      .hint { max-width: 54%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="まーくだうん道場 ホーム">
+      <span class="brand-mark">md</span>
+      <span>まーくだうん道場<small>WRITE IT. GET IT.</small></span>
+    </a>
+    <div class="top-right">
+      <span class="streak">今日も一歩ずつ <b>✳</b></span>
+      <span class="progress-pill" id="progress-pill">0 / 8 完了</span>
+    </div>
+  </header>
+  <div class="layout">
+    <aside aria-label="レッスン一覧">
+      <p class="side-label">YOUR LEARNING PATH</p>
+      <p class="course-title">MARKDOWN 基礎コース</p>
+      <nav class="lesson-nav" id="lesson-nav"></nav>
+    </aside>
+    <main>
+      <section class="hero">
+        <div class="eyebrow">MARKDOWN, MADE PRACTICAL</div>
+        <h1>書いて、試して、<br>Markdownを自分のものに。</h1>
+        <p>メモもREADMEも、すっきり伝わる文章に。エディターを動かしながら、よく使う書き方をひとつずつ身につけよう。</p>
+        <div class="hero-meta"><span>◷ 約 25 分</span><span>◇ 8 レッスン</span><span>✎ ブラウザーだけでOK</span></div>
+      </section>
+
+      <div class="course-heading">
+        <div><h2>基礎コース</h2><p>レッスンの課題を書いて「課題をチェック」を押そう。</p></div>
+        <span class="lesson-count" id="lesson-count">LESSON 01 / 08</span>
+      </div>
+
+      <section class="workspace" aria-label="Markdownエディターとプレビュー">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">✎ &nbsp;MARKDOWN を書く</span>
+            <div class="panel-tools"><span class="live">LIVE</span><button class="icon-button" id="reset-button" type="button">リセット</button></div>
+          </div>
+          <div class="editor-wrap"><textarea id="editor" spellcheck="false" aria-label="Markdown入力欄"></textarea></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">◉ &nbsp;プレビュー</span>
+            <div class="panel-tools"><button class="icon-button" id="copy-button" type="button">Markdownをコピー</button></div>
+          </div>
+          <div class="preview" id="preview" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="lesson-card" aria-live="polite">
+        <div class="lesson-top"><span class="lesson-tag" id="lesson-tag">LESSON 01 · はじめの一歩</span><span class="lesson-time" id="lesson-time">約 2 分</span></div>
+        <h2 id="lesson-title"></h2>
+        <p class="lesson-desc" id="lesson-desc"></p>
+        <div class="mission">
+          <strong>🎯 今回のミッション</strong>
+          <p id="mission-text"></p>
+        </div>
+        <div class="actions">
+          <span class="hint" id="hint">下の例を編集して、課題を完成させよう。</span>
+          <button class="primary" type="button" id="check-button">課題をチェック →</button>
+        </div>
+        <div class="feedback" id="feedback" role="status"></div>
+        <div class="lesson-footer">
+          <button class="text-button" type="button" id="prev-button">← 前のレッスン</button>
+          <button class="text-button" type="button" id="next-button">次のレッスン →</button>
+        </div>
+      </section>
+      <div class="tip"><strong>小さなコツ：</strong>Markdownは、文章に「目印」をつけるシンプルな記法。正解の書き方はひとつではありません。プレビューを見ながら、自分が読みやすい形を探してみてください。</div>
+      <footer>まーくだうん道場 · たくさん書くほど、自然に身につく。</footer>
+    </main>
+  </div>
+  <script>
+    const lessons = [
+      {
+        title: "見出しで文章に道しるべをつける",
+        tag: "LESSON 01 · はじめの一歩", time: "約 2 分",
+        desc: "見出しは # の数でレベルを表します。# が少ないほど大きな見出し。文書の構造を整理するのに便利です。",
+        mission: "「今日のメモ」を大見出し（<code>#</code>）、「買い物リスト」を小見出し（<code>##</code>）にしてみよう。",
+        starter: "# 今日のメモ\n\n## 買い物リスト\n\n- りんご\n- パン",
+        checks: [["# 今日のメモ", "「# 今日のメモ」で大見出しを作ってみよう。"], ["## 買い物リスト", "「## 買い物リスト」で小見出しを作ってみよう。"]]
+      },
+      {
+        title: "太字・斜体で大事なところを伝える",
+        tag: "LESSON 02 · 文字の装飾", time: "約 3 分",
+        desc: "強調したい言葉を ** で囲めば太字、* ひとつなら斜体。やりすぎず、要点に使うと読みやすくなります。",
+        mission: "「重要」を太字、「なるほど」を斜体にしてみよう。プレビューで見た目も確認！",
+        starter: "今日のポイント：**重要**なことを見逃さない。\n\n*なるほど*、Markdownってかんたん！",
+        checks: [["**重要**", "「重要」を ** で囲んで太字にしてみよう。"], ["*なるほど*", "「なるほど」を * で囲んで斜体にしてみよう。"]]
+      },
+      {
+        title: "リストで情報をすっきり整理する",
+        tag: "LESSON 03 · リスト", time: "約 3 分",
+        desc: "- や * で箇条書き、数字と . で番号付きリスト。項目を並べるときに読みやすさがぐっと上がります。",
+        mission: "「準備するもの」の下に箇条書きを、「手順」の下に 1. から始まる番号付きリストを作ろう。",
+        starter: "## 準備するもの\n- ノート\n- ペン\n\n## 手順\n1. ノートを開く\n2. 今日の目標を書く",
+        checks: [["## 準備するもの", "「準備するもの」の見出しを作ってみよう。"], ["- ", "ハイフンで箇条書きをひとつ作ってみよう。"], ["1. ", "「1. 」で番号付きリストを作ってみよう。"]]
+      },
+      {
+        title: "リンクと画像で情報をつなぐ",
+        tag: "LESSON 04 · リンクと画像", time: "約 3 分",
+        desc: "[表示する文字](URL) でリンク、![代替テキスト](画像URL) で画像を追加できます。画像には内容を説明するテキストを添えましょう。",
+        mission: "「Markdownガイド」という文字から公式サイトへリンクしよう。書式は <code>[文字](URL)</code>。",
+        starter: "もっと詳しく知りたいときは、[Markdownガイド](https://www.markdownguide.org/)を読んでみよう。",
+        checks: [["[Markdownガイド](", "角かっこにリンクの表示文字を書いてみよう。"], ["https://", "リンク先のURLを指定してみよう。"]]
+      },
+      {
+        title: "引用と区切り線で読みやすくする",
+        tag: "LESSON 05 · 引用と区切り", time: "約 3 分",
+        desc: "> で引用、--- で水平線。引用は出典や会話を示したいときに、区切り線は話題を切り替えるときに役立ちます。",
+        mission: "「小さく始めよう。」を引用にして、--- で話題を区切ってみよう。",
+        starter: "> 小さく始めよう。\n\n---\n\n一歩ずつ続けるのがコツ。",
+        checks: [["> 小さく始めよう。", "行の先頭に > をつけて引用にしてみよう。"], ["---", "ハイフン3つで区切り線を作ってみよう。"]]
+      },
+      {
+        title: "コードを読みやすく表示する",
+        tag: "LESSON 06 · コード", time: "約 4 分",
+        desc: "短いコードはバッククォート ` ひとつで囲みます。複数行なら ``` を上下につけるとコードブロックになります。",
+        mission: "inline と ``` を使い、短いコードと複数行コードをそれぞれ書いてみよう。",
+        starter: "コマンド `npm run dev` を実行します。\n\n```js\nconsole.log(\"Hello!\");\n```",
+        checks: [["`", "短いコードをバッククォートで囲んでみよう。"], ["```", "3つのバッククォートでコードブロックを作ってみよう。"]]
+      },
+      {
+        title: "タスクリストで進捗を見える化する",
+        tag: "LESSON 07 · タスクリスト", time: "約 3 分",
+        desc: "- [ ] で未完了、- [x] で完了。GitHubのIssueやREADMEなどで、やることの共有に広く使われています。",
+        mission: "「記事を書く」を完了、「見直す」を未完了のタスクとして登録しよう。",
+        starter: "## 公開までにやること\n- [x] 記事を書く\n- [ ] 見直す",
+        checks: [["- [x] 記事を書く", "「記事を書く」を - [x] で完了にしてみよう。"], ["- [ ] 見直す", "「見直す」を - [ ] で未完了にしてみよう。"]]
+      },
+      {
+        title: "テーブルで情報を一覧にする",
+        tag: "LESSON 08 · テーブルと卒業", time: "約 4 分",
+        desc: "| で列を区切り、2行目に --- を並べると表になります。比較や一覧に便利な記法です。これで基礎コースは卒業！",
+        mission: "「曜日」と「やること」の2列を持つ表を作ろう。2行目は <code>| --- | --- |</code> の形。",
+        starter: "| 曜日 | やること |\n| --- | --- |\n| 月曜 | 読書 |\n| 火曜 | 散歩 |",
+        checks: [["| 曜日 | やること |", "列見出しを | で区切って作ってみよう。"], ["| ---", "見出しの下に --- の区切り行を入れてみよう。"]]
+      }
+    ];
+
+    const editor = document.querySelector("#editor");
+    const preview = document.querySelector("#preview");
+    const nav = document.querySelector("#lesson-nav");
+    const done = new Set(JSON.parse(localStorage.getItem("markdown-dojo-done") || "[]"));
+    let active = 0;
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+    }
+    function safeUrl(url) {
+      const trimmed = url.trim();
+      return /^(https?:|mailto:|\/|#)/i.test(trimmed) ? trimmed : "#";
+    }
+    function inline(text) {
+      let out = escapeHtml(text);
+      out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+      out = out.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, url) => `<img alt="${alt}" src="${safeUrl(url)}" style="max-width:100%">`);
+      out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`);
+      out = out.replace(/\*\*(.+?)\*\*|__(.+?)__/g, "<strong>$1$2</strong>");
+      out = out.replace(/\*(.+?)\*|_(.+?)_/g, "<em>$1$2</em>");
+      out = out.replace(/~~(.+?)~~/g, "<del>$1</del>");
+      return out;
+    }
+    function renderMarkdown(markdown) {
+      const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+      const html = [];
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (!line.trim()) { i++; continue; }
+        if (/^```/.test(line.trim())) {
+          const lang = line.trim().slice(3).trim();
+          const code = [];
+          i++;
+          while (i < lines.length && !/^```/.test(lines[i].trim())) code.push(lines[i++]);
+          if (i < lines.length) i++;
+          html.push(`<pre><code${lang ? ` class="language-${escapeHtml(lang)}"` : ""}>${escapeHtml(code.join("\n"))}</code></pre>`);
+          continue;
+        }
+        const heading = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+        if (heading) {
+          const level = heading[1].length;
+          html.push(`<h${level}>${inline(heading[2])}</h${level}>`); i++; continue;
+        }
+        if (/^\s*(---+|___+|\*\*\*+)\s*$/.test(line)) { html.push("<hr>"); i++; continue; }
+        if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && /^\s*\|?[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+          const cells = row => row.trim().replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
+          const headers = cells(line);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(cells(lines[i++]));
+          html.push(`<table><thead><tr>${headers.map(cell => `<th>${inline(cell)}</th>`).join("")}</tr></thead><tbody>${rows.map(row => `<tr>${headers.map((_, n) => `<td>${inline(row[n] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
+          continue;
+        }
+        if (/^\s*>/.test(line)) {
+          const quote = [];
+          while (i < lines.length && /^\s*>/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ""));
+          html.push(`<blockquote>${quote.map(part => `<p>${inline(part)}</p>`).join("")}</blockquote>`);
+          continue;
+        }
+        if (/^\s*([-*+]|\d+\.)\s+/.test(line)) {
+          const ordered = /^\s*\d+\./.test(line);
+          const tag = ordered ? "ol" : "ul";
+          const items = [];
+          while (i < lines.length && /^\s*([-*+]|\d+\.)\s+/.test(lines[i]) === true && /^\s*\d+\./.test(lines[i]) === ordered) {
+            const text = lines[i++].replace(/^\s*(?:[-*+]|\d+\.)\s+/, "");
+            const task = text.match(/^\[([ xX])\]\s+(.*)$/);
+            items.push(`<li>${task ? `<input type="checkbox" disabled ${task[1].toLowerCase() === "x" ? "checked" : ""}> ${inline(task[2])}` : inline(text)}</li>`);
+          }
+          html.push(`<${tag}>${items.join("")}</${tag}>`);
+          continue;
+        }
+        const paragraph = [line];
+        i++;
+        while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|>|[-*+]\s|\d+\.\s)/.test(lines[i]) && !/^\s*(---+|___+|\*\*\*+)\s*$/.test(lines[i])) paragraph.push(lines[i++]);
+        html.push(`<p>${paragraph.map(inline).join("<br>")}</p>`);
+      }
+      return html.join("\n") || '<span class="empty-preview">ここにプレビューが表示されます。何か書いてみよう。</span>';
+    }
+    function renderNav() {
+      nav.innerHTML = lessons.map((lesson, index) => `<button type="button" class="nav-item ${index === active ? "active" : ""} ${done.has(index) ? "done" : ""}" data-index="${index}" aria-current="${index === active ? "step" : "false"}"><span class="nav-number">${done.has(index) ? "✓" : String(index + 1).padStart(2, "0")}</span><span>${lesson.title.split(" ").slice(0, 2).join(" ")}</span></button>`).join("");
+      nav.querySelectorAll("button").forEach(button => button.addEventListener("click", () => selectLesson(Number(button.dataset.index))));
+      document.querySelector("#progress-pill").textContent = `${done.size} / ${lessons.length} 完了`;
+    }
+    function selectLesson(index) {
+      active = index;
+      const lesson = lessons[index];
+      editor.value = lesson.starter;
+      document.querySelector("#lesson-tag").textContent = lesson.tag;
+      document.querySelector("#lesson-time").textContent = lesson.time;
+      document.querySelector("#lesson-title").textContent = lesson.title;
+      document.querySelector("#lesson-desc").textContent = lesson.desc;
+      document.querySelector("#mission-text").innerHTML = lesson.mission;
+      document.querySelector("#lesson-count").textContent = `LESSON ${String(index + 1).padStart(2, "0")} / ${String(lessons.length).padStart(2, "0")}`;
+      document.querySelector("#prev-button").disabled = index === 0;
+      document.querySelector("#next-button").disabled = index === lessons.length - 1;
+      document.querySelector("#check-button").disabled = done.has(index);
+      document.querySelector("#check-button").textContent = done.has(index) ? "クリア済み ✓" : "課題をチェック →";
+      document.querySelector("#feedback").textContent = done.has(index) ? "このレッスンはクリア済みです。いつでも復習できます。" : "";
+      document.querySelector("#feedback").className = "feedback" + (done.has(index) ? " success" : "");
+      document.querySelector("#hint").textContent = "下の例を編集して、課題を完成させよう。";
+      renderNav();
+      updatePreview();
+    }
+    function updatePreview() { preview.innerHTML = renderMarkdown(editor.value); }
+    editor.addEventListener("input", updatePreview);
+    document.querySelector("#check-button").addEventListener("click", () => {
+      const lesson = lessons[active];
+      const text = editor.value;
+      const missing = lesson.checks.find(([required]) => !text.toLowerCase().includes(required.toLowerCase()));
+      const feedback = document.querySelector("#feedback");
+      if (missing) {
+        feedback.textContent = `もう少し！ ${missing[1]}`;
+        feedback.className = "feedback";
+        return;
+      }
+      done.add(active);
+      localStorage.setItem("markdown-dojo-done", JSON.stringify([...done]));
+      feedback.textContent = "課題クリア！いい調子。次のレッスンに進んでみよう。";
+      feedback.className = "feedback success";
+      document.querySelector("#check-button").disabled = true;
+      document.querySelector("#check-button").textContent = "クリア済み ✓";
+      renderNav();
+    });
+    document.querySelector("#prev-button").addEventListener("click", () => { if (active > 0) selectLesson(active - 1); });
+    document.querySelector("#next-button").addEventListener("click", () => { if (active < lessons.length - 1) selectLesson(active + 1); });
+    document.querySelector("#reset-button").addEventListener("click", () => {
+      editor.value = lessons[active].starter;
+      document.querySelector("#feedback").textContent = "";
+      document.querySelector("#feedback").className = "feedback";
+      updatePreview();
+    });
+    document.querySelector("#copy-button").addEventListener("click", async event => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(editor.value);
+        button.textContent = "コピーしました ✓";
+        setTimeout(() => { button.textContent = "Markdownをコピー"; }, 1600);
+      } catch {
+        button.textContent = "コピーできませんでした";
+        setTimeout(() => { button.textContent = "Markdownをコピー"; }, 1600);
+      }
+    });
+    document.addEventListener("keydown", event => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
+        document.querySelector("#check-button").click();
+      }
+      if (event.key === "Tab" && event.target === editor) {
+        event.preventDefault();
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        editor.setRangeText("  ", start, end, "end");
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+    selectLesson(0);
+  </script>
+</body>
+</html>
